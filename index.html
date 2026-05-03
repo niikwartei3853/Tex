@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TEX/DEX Ticketing Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #E8C96A;
+  --cream: #F5EDD6;
+  --dark: #1A1209;
+  --dark2: #2A1F0E;
+  --accent: #E05C2A;
+  --green: #4CAF7D;
+  --muted: #9A8860;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:var(--dark);
+  color:var(--cream);
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;
+  background-image:radial-gradient(ellipse at 20% 20%,rgba(201,168,76,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(224,92,42,0.06) 0%,transparent 60%);
+}
+
+/* LOGIN */
+#login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; }
+.login-box { background:var(--dark2); border:1px solid rgba(201,168,76,0.3); border-radius:6px; padding:3rem 2.5rem; width:100%; max-width:380px; text-align:center; }
+.logo { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; color:var(--gold); }
+.logo-sub { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); letter-spacing:0.2em; text-transform:uppercase; margin-bottom:2rem; }
+.divider { width:60px; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:0 auto 2rem; }
+
+/* INPUTS */
+input, select {
+  width:100%; background:rgba(255,255,255,0.05); border:1px solid rgba(201,168,76,0.2);
+  border-radius:4px; padding:0.7rem 1rem; color:var(--cream);
+  font-family:'DM Sans',sans-serif; font-size:0.9rem; outline:none;
+}
+input:focus, select:focus { border-color:var(--gold); }
+select option { background:var(--dark2); }
+input[type="password"] { font-family:'DM Mono',monospace; }
+
+/* BUTTONS */
+.btn { display:inline-block; padding:0.7rem 1.5rem; border:none; border-radius:4px; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:500; font-size:0.85rem; transition:opacity 0.15s,transform 0.1s; }
+.btn:hover { opacity:0.85; }
+.btn:active { transform:scale(0.98); }
+.btn-gold { background:var(--gold); color:var(--dark); width:100%; margin-top:1rem; }
+.btn-outline { background:transparent; border:1px solid var(--gold); color:var(--gold); padding:0.45rem 1rem; font-size:0.8rem; }
+.btn-green { background:var(--green); color:#fff; padding:0.45rem 1rem; font-size:0.8rem; }
+.btn-red { background:transparent; border:1px solid rgba(224,92,42,0.4); color:var(--accent); padding:0.35rem 0.8rem; font-size:0.75rem; }
+.btn-export { background:transparent; border:1px solid rgba(76,175,125,0.4); color:var(--green); padding:0.4rem 1rem; font-size:0.8rem; }
+.btn-sm { padding:0.4rem 0.9rem; font-size:0.8rem; }
+.err { color:var(--accent); font-size:0.78rem; margin-top:0.4rem; min-height:1.1rem; font-family:'DM Mono',monospace; }
+
+/* APP */
+#app { display:none; }
+header {
+  background:var(--dark2); border-bottom:1px solid rgba(201,168,76,0.2);
+  padding:0.85rem 1.5rem; display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:0.75rem; position:sticky; top:0; z-index:100;
+}
+.h-title { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--gold); }
+.h-sub { font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; }
+nav { display:flex; gap:0.4rem; flex-wrap:wrap; }
+.nav-btn {
+  background:transparent; border:1px solid rgba(201,168,76,0.15); color:var(--muted);
+  padding:0.38rem 0.9rem; font-size:0.78rem; font-family:'DM Sans',sans-serif;
+  cursor:pointer; border-radius:4px; transition:all 0.15s;
+}
+.nav-btn:hover { border-color:var(--gold); color:var(--gold); }
+.nav-btn.active { border-color:var(--gold); color:var(--gold); background:rgba(201,168,76,0.08); }
+
+main { padding:1.5rem; max-width:1100px; margin:0 auto; }
+.section { display:none; }
+.section.active { display:block; }
+
+/* CARDS */
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+.stat-card { background:var(--dark2); border:1px solid rgba(201,168,76,0.15); border-radius:6px; padding:1.3rem; position:relative; overflow:hidden; }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--gold),transparent); }
+.stat-label { font-family:'DM Mono',monospace; font-size:0.62rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.15em; margin-bottom:0.4rem; }
+.stat-val { font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--gold); line-height:1; }
+.stat-sub { font-size:0.75rem; color:var(--muted); margin-top:0.25rem; }
+.prog-bar { background:rgba(255,255,255,0.08); border-radius:2px; height:4px; margin-top:0.8rem; overflow:hidden; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:2px; transition:width 0.4s; }
+
+/* SECTION HEADER */
+.sec-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem; flex-wrap:wrap; gap:0.75rem; }
+.sec-title { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--cream); }
+
+/* FORM */
+.form-card { background:var(--dark2); border:1px solid rgba(201,168,76,0.2); border-radius:6px; padding:1.3rem; margin-bottom:1.2rem; }
+.form-card h3 { font-family:'DM Mono',monospace; font-size:0.65rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--gold); margin-bottom:1rem; }
+.form-row { display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end; }
+.form-group { display:flex; flex-direction:column; gap:0.35rem; flex:1; min-width:130px; }
+.form-group label { font-size:0.75rem; color:var(--muted); }
+
+/* TABLE */
+.tbl-wrap { background:var(--dark2); border:1px solid rgba(201,168,76,0.15); border-radius:6px; overflow:hidden; margin-bottom:1.2rem; }
+table { width:100%; border-collapse:collapse; }
+thead tr { background:rgba(201,168,76,0.07); border-bottom:1px solid rgba(201,168,76,0.2); }
+th { font-family:'DM Mono',monospace; font-size:0.6rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); padding:0.8rem 1rem; text-align:left; }
+td { padding:0.8rem 1rem; font-size:0.84rem; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+
+/* BADGES */
+.badge { display:inline-block; padding:0.18rem 0.55rem; border-radius:3px; font-family:'DM Mono',monospace; font-size:0.68rem; }
+.b-gold { background:rgba(201,168,76,0.15); color:var(--gold); }
+.b-green { background:rgba(76,175,125,0.15); color:var(--green); }
+.b-red { background:rgba(224,92,42,0.15); color:var(--accent); }
+.b-muted { background:rgba(255,255,255,0.05); color:var(--muted); }
+
+/* ONLINE CARDS */
+.online-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin-bottom:1.2rem; }
+.ticket-card { background:var(--dark2); border:1px solid rgba(201,168,76,0.15); border-radius:6px; padding:1.2rem; }
+.tc-name { font-family:'DM Mono',monospace; font-size:0.65rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--gold); margin-bottom:0.6rem; }
+.tc-count { font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--cream); }
+.tc-rev { font-size:0.78rem; color:var(--green); margin:0.3rem 0 0.8rem; }
+.tc-row { display:flex; gap:0.5rem; }
+.tc-row input { flex:1; }
+
+/* MONEY MEMBER SECTION */
+.member-money-wrap { margin-bottom:2rem; }
+.member-money-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:0.8rem; flex-wrap:wrap; gap:0.5rem;
+}
+.member-money-name { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--cream); }
+.member-money-alloc { font-size:0.78rem; color:var(--muted); }
+.member-money-footer {
+  display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap; margin-top:1rem;
+}
+.summary-mini { background:var(--dark2); border:1px solid rgba(201,168,76,0.15); border-radius:6px; padding:1rem 1.2rem; flex:1; min-width:170px; }
+.summary-mini .stat-label { margin-bottom:0.3rem; }
+.summary-mini .val { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:700; }
+.pay-box { background:var(--dark2); border:1px solid rgba(201,168,76,0.2); border-radius:6px; padding:1rem 1.2rem; flex:1; min-width:200px; }
+.pay-box h4 { font-family:'DM Mono',monospace; font-size:0.62rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--gold); margin-bottom:0.75rem; }
+.sep { height:1px; background:rgba(201,168,76,0.1); margin:1.5rem 0; }
+
+/* BANNER */
+.banner {
+  background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(224,92,42,0.05));
+  border:1px solid rgba(201,168,76,0.25); border-radius:6px;
+  padding:1rem 1.5rem; margin-bottom:1.5rem;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;
+}
+.banner-date { font-family:'DM Mono',monospace; font-size:0.62rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--muted); }
+.banner-title { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--gold); }
+.banner-show { font-family:'DM Mono',monospace; font-size:0.75rem; color:var(--muted); margin-top:0.15rem; }
+.countdown { font-family:'DM Mono',monospace; font-size:0.9rem; color:var(--accent); }
+
+/* EMPTY */
+.empty { text-align:center; padding:3rem; color:var(--muted); font-size:0.88rem; }
+.empty-icon { font-size:2rem; margin-bottom:0.5rem; }
+
+@media(max-width:600px){
+  header { flex-direction:column; }
+  main { padding:1rem; }
+  .form-row { flex-direction:column; }
+  th,td { padding:0.6rem 0.7rem; font-size:0.76rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="logo">TEX / DEX</div>
+    <div class="logo-sub">Ticketing Dashboard</div>
+    <div class="divider"></div>
+    <input type="password" id="pw-input" placeholder="Enter password">
+    <button class="btn btn-gold" id="login-btn">Enter</button>
+    <div class="err" id="pw-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div>
+      <div class="h-title">TEX / DEX</div>
+      <div class="h-sub" id="h-sub">Ticketing Dashboard</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+      <button class="nav-btn" data-section="physical">Physical</button>
+      <button class="nav-btn" data-section="online">Online</button>
+      <button class="nav-btn" data-section="money">Money</button>
+      <button class="nav-btn" data-section="productions">Productions</button>
+      <button class="nav-btn" data-section="settings">Settings</button>
+      <button class="btn btn-export" id="export-btn">Export</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="section-dashboard">
+      <div class="banner">
+        <div>
+          <div class="banner-date">Active Production</div>
+          <div class="banner-title" id="dash-prod-name">—</div>
+          <div class="banner-show" id="dash-show-date">Show Date: —</div>
+        </div>
+        <div class="countdown" id="countdown">— days to go</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Sold</div>
+          <div class="stat-val" id="d-total">0</div>
+          <div class="stat-sub" id="d-cap-sub">of — capacity</div>
+          <div class="prog-bar"><div class="prog-fill" id="d-prog" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Physical Sold</div>
+          <div class="stat-val" id="d-phys">0</div>
+          <div class="stat-sub" id="d-phys-sub">of — allocated</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Online Sold</div>
+          <div class="stat-val" id="d-online">0</div>
+          <div class="stat-sub">via iPay (seats)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collected</div>
+          <div class="stat-val" id="d-collected" style="font-size:1.4rem">—</div>
+          <div class="stat-sub" id="d-outstanding">— outstanding</div>
+        </div>
+      </div>
+
+      <div class="sec-header"><div class="sec-title">Team Leaderboard</div></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Name</th><th>Allocated</th><th>Used</th><th>Remaining</th>
+            <th>Expected</th><th>Collected</th><th>Outstanding</th>
+          </tr></thead>
+          <tbody id="leaderboard"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PHYSICAL -->
+    <div class="section" id="section-physical">
+      <div class="sec-header">
+        <div class="sec-title">Physical Tickets</div>
+        <button class="btn btn-outline" id="toggle-add-btn">+ Add Member</button>
+      </div>
+      <div class="form-card" id="add-member-form" style="display:none">
+        <h3>Add Team Member</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="new-name" placeholder="e.g. Duke Mensah">
+          </div>
+          <div class="form-group">
+            <label>Tickets Allocated</label>
+            <input type="number" id="new-alloc" placeholder="0" min="0" value="0">
+          </div>
+          <button class="btn btn-green btn-sm" id="add-member-btn" style="margin-top:1.3rem">Add</button>
+        </div>
+        <p style="color:var(--muted);font-size:0.75rem;margin-top:0.75rem">
+          Tickets are printed as singles. Members reconcile their sales in the Money tab.
+        </p>
+        <div class="err" id="member-err"></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Name</th><th>Allocated</th><th>Used</th><th>Remaining</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody id="physical-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ONLINE -->
+    <div class="section" id="section-online">
+      <div class="sec-header"><div class="sec-title">Online Tickets (iPay)</div></div>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.2rem">Update figures manually from your iPay dashboard. Counts are number of packages sold.</p>
+      <div class="online-grid">
+        <div class="ticket-card">
+          <div class="tc-name">Single Tickets</div>
+          <div class="tc-count" id="on-single-disp">0</div>
+          <div class="tc-rev" id="on-single-rev">—</div>
+          <div class="tc-row">
+            <input type="number" id="on-single-in" placeholder="Enter count" min="0">
+            <button class="btn btn-outline btn-sm" data-online="single">Save</button>
+          </div>
+        </div>
+        <div class="ticket-card">
+          <div class="tc-name">Double Tickets</div>
+          <div class="tc-count" id="on-double-disp">0</div>
+          <div class="tc-rev" id="on-double-rev">—</div>
+          <div class="tc-row">
+            <input type="number" id="on-double-in" placeholder="Enter count" min="0">
+            <button class="btn btn-outline btn-sm" data-online="double">Save</button>
+          </div>
+        </div>
+        <div class="ticket-card">
+          <div class="tc-name">Party of 5 Tickets</div>
+          <div class="tc-count" id="on-party-disp">0</div>
+          <div class="tc-rev" id="on-party-rev">—</div>
+          <div class="tc-row">
+            <input type="number" id="on-party-in" placeholder="Enter count" min="0">
+            <button class="btn btn-outline btn-sm" data-online="party">Save</button>
+          </div>
+        </div>
+      </div>
+      <div class="stat-card" style="max-width:280px">
+        <div class="stat-label">Total Online (seats)</div>
+        <div class="stat-val" id="on-total">0</div>
+        <div class="stat-sub" id="on-rev-total">Revenue: —</div>
+      </div>
+    </div>
+
+    <!-- MONEY -->
+    <div class="section" id="section-money">
+      <div class="sec-header"><div class="sec-title">Money Tracker</div></div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Expected</div>
+          <div class="stat-val" id="m-expected" style="font-size:1.4rem">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Collected</div>
+          <div class="stat-val" id="m-collected" style="font-size:1.4rem;color:var(--green)">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Outstanding</div>
+          <div class="stat-val" id="m-outstanding" style="font-size:1.4rem;color:var(--accent)">—</div>
+        </div>
+      </div>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.2rem">
+        Log each member's sales breakdown when they account. The amount owed calculates automatically.
+      </p>
+      <div id="money-members"></div>
+    </div>
+
+    <!-- PRODUCTIONS -->
+    <div class="section" id="section-productions">
+      <div class="sec-header"><div class="sec-title">Productions</div></div>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1.2rem">Create productions and set one as active to drive the dashboard.</p>
+      <div class="form-card">
+        <h3>New Production</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="prod-title" placeholder="e.g. Lights on Labadi Lane">
+          </div>
+          <div class="form-group">
+            <label>Show Date</label>
+            <input type="date" id="prod-date">
+          </div>
+          <div class="form-group">
+            <label>Venue (optional)</label>
+            <input type="text" id="prod-venue" placeholder="e.g. National Theatre">
+          </div>
+          <button class="btn btn-green btn-sm" id="add-prod-btn" style="margin-top:1.3rem">Create</button>
+        </div>
+        <div class="err" id="prod-err"></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Show Date</th><th>Venue</th><th>Status</th><th></th></tr></thead>
+          <tbody id="prods-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="section" id="section-settings">
+      <div class="sec-header"><div class="sec-title">Settings</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
+
+        <div class="form-card">
+          <h3>Capacity</h3>
+          <div class="form-group" style="margin-bottom:0.75rem">
+            <label>Total Seats</label>
+            <input type="number" id="set-capacity" placeholder="e.g. 300" min="0">
+          </div>
+          <button class="btn btn-outline btn-sm" id="save-capacity-btn">Save</button>
+        </div>
+
+        <div class="form-card">
+          <h3>Currency</h3>
+          <div class="form-group" style="margin-bottom:0.75rem">
+            <label>Symbol</label>
+            <input type="text" id="set-currency" placeholder="e.g. GH&#8373;">
+          </div>
+          <button class="btn btn-outline btn-sm" id="save-currency-btn">Save</button>
+        </div>
+
+        <div class="form-card">
+          <h3>Standard Prices</h3>
+          <div class="form-group" style="margin-bottom:0.5rem"><label>Single</label><input type="number" id="sp-single" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-group" style="margin-bottom:0.5rem"><label>Double</label><input type="number" id="sp-double" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-group" style="margin-bottom:0.75rem"><label>Party of 5</label><input type="number" id="sp-party" placeholder="0.00" min="0" step="0.01"></div>
+          <button class="btn btn-outline btn-sm" id="save-prices-btn">Save</button>
+        </div>
+
+        <div class="form-card">
+          <h3>Early Bird Prices</h3>
+          <p style="color:var(--muted);font-size:0.75rem;margin-bottom:0.75rem">Apply early bird rates in the Money tab per member.</p>
+          <div class="form-group" style="margin-bottom:0.5rem"><label>Single</label><input type="number" id="eb-single" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-group" style="margin-bottom:0.5rem"><label>Double</label><input type="number" id="eb-double" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-group" style="margin-bottom:0.75rem"><label>Party of 5</label><input type="number" id="eb-party" placeholder="0.00" min="0" step="0.01"></div>
+          <button class="btn btn-outline btn-sm" id="save-eb-btn">Save</button>
+        </div>
+
+        <div class="form-card">
+          <h3>Change Password</h3>
+          <div class="form-group" style="margin-bottom:0.5rem"><label>New Password</label><input type="password" id="new-pw"></div>
+          <div class="form-group" style="margin-bottom:0.75rem"><label>Confirm</label><input type="password" id="conf-pw"></div>
+          <button class="btn btn-outline btn-sm" id="save-pw-btn">Update</button>
+          <div class="err" id="pw-change-err"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===================== STATE =====================
+var S = {
+  password: 'labadi2025',
+  capacity: null,
+  currency: 'GH\u20b5',
+  prices: { single: null, double: null, party: null },
+  ebPrices: { single: null, double: null, party: null },
+  members: [],
+  online: { single: 0, double: 0, party: 0 },
+  productions: [],
+  activeProdId: null
+};
+
+function save() {
+  try { localStorage.setItem('texdex_v2', JSON.stringify(S)); } catch(e) {}
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem('texdex_v2');
+    if (raw) {
+      var loaded = JSON.parse(raw);
+      // FIX: merge loaded state carefully to preserve defaults for missing keys
+      for (var k in loaded) {
+        if (Object.prototype.hasOwnProperty.call(loaded, k)) {
+          S[k] = loaded[k];
+        }
+      }
+    }
+  } catch(e) {}
+  // FIX: guard all sub-objects in case of corrupt/old data
+  if (!S.productions || !Array.isArray(S.productions)) S.productions = [];
+  if (!S.members || !Array.isArray(S.members)) S.members = [];
+  if (!S.online || typeof S.online !== 'object') S.online = { single:0, double:0, party:0 };
+  if (!S.prices || typeof S.prices !== 'object') S.prices = { single:null, double:null, party:null };
+  if (!S.ebPrices || typeof S.ebPrices !== 'object') S.ebPrices = { single:null, double:null, party:null };
+  // FIX: ensure every member has a sold object and numeric collected (guards against old data)
+  S.members.forEach(function(m) {
+    if (!m.sold || typeof m.sold !== 'object') m.sold = { single:0, double:0, party:0 };
+    if (typeof m.sold.single !== 'number') m.sold.single = 0;
+    if (typeof m.sold.double !== 'number') m.sold.double = 0;
+    if (typeof m.sold.party !== 'number') m.sold.party = 0;
+    if (typeof m.collected !== 'number') m.collected = 0;
+    if (typeof m.allocated !== 'number') m.allocated = 0;
+    // FIX: ensure earlyBird flag exists
+    if (typeof m.earlyBird !== 'boolean') m.earlyBird = false;
+  });
+}
+
+// ===================== HELPERS =====================
+function fc(n) {
+  if (n === null || n === undefined || isNaN(n)) return '\u2014';
+  return S.currency + ' ' + parseFloat(n).toFixed(2);
+}
+
+function ticketsUsed(m) {
+  // Each "single" = 1 seat, "double" = 2 seats, "party" = 5 seats
+  return (m.sold.single * 1) + (m.sold.double * 2) + (m.sold.party * 5);
+}
+
+// FIX: memberExpected now respects earlyBird flag per member
+function memberExpected(m) {
+  var p = m.earlyBird && (S.ebPrices.single || S.ebPrices.double || S.ebPrices.party)
+    ? S.ebPrices : S.prices;
+  if (!p.single && !p.double && !p.party) return null;
+  return (m.sold.single * (p.single || 0))
+       + (m.sold.double * (p.double || 0))
+       + (m.sold.party  * (p.party  || 0));
+}
+
+function totalPhysUsed() {
+  return S.members.reduce(function(t, m) { return t + ticketsUsed(m); }, 0);
+}
+
+function totalPhysAlloc() {
+  return S.members.reduce(function(t, m) { return t + (m.allocated || 0); }, 0);
+}
+
+// FIX: totalOnline now correctly counts SEATS, not packages
+// single = 1 seat each, double = 2 seats each, party = 5 seats each
+function totalOnlinePkgs() {
+  return S.online.single + S.online.double + S.online.party;
+}
+
+function totalOnlineSeats() {
+  return (S.online.single * 1) + (S.online.double * 2) + (S.online.party * 5);
+}
+
+// Alias used throughout for capacity tracking — use seats
+function totalOnline() {
+  return totalOnlineSeats();
+}
+
+function totalCollected() {
+  return S.members.reduce(function(t, m) { return t + (m.collected || 0); }, 0);
+}
+
+function totalExpected() {
+  var p = S.prices;
+  if (!p.single && !p.double && !p.party) return null;
+  var t = 0;
+  S.members.forEach(function(m) {
+    var exp = memberExpected(m);
+    if (exp !== null) t += exp;
+  });
+  // Online uses standard prices (iPay charges at point of sale)
+  t += S.online.single * (p.single || 0);
+  t += S.online.double * (p.double || 0);
+  t += S.online.party  * (p.party  || 0);
+  return t;
+}
+
+function getActiveProd() {
+  if (!S.activeProdId) return null;
+  for (var i = 0; i < S.productions.length; i++) {
+    if (S.productions[i].id === S.activeProdId) return S.productions[i];
+  }
+  return null;
+}
+
+function el(id) { return document.getElementById(id); }
+function setText(id, v) { var e = el(id); if (e) e.textContent = v; }
+
+// ===================== AUTH =====================
+function login() {
+  var pw = el('pw-input').value;
+  if (pw === S.password) {
+    el('login-screen').style.display = 'none';
+    el('app').style.display = 'block';
+    populateSettings();
+    renderAll();
+  } else {
+    el('pw-err').textContent = 'Incorrect password.';
+    el('pw-input').value = '';
+  }
+}
+
+// ===================== NAV =====================
+function showSection(id) {
+  var sections = document.querySelectorAll('.section');
+  for (var i = 0; i < sections.length; i++) sections[i].classList.remove('active');
+  var btns = document.querySelectorAll('.nav-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+  var sec = el('section-' + id);
+  if (sec) sec.classList.add('active');
+  var btn = document.querySelector('[data-section="' + id + '"]');
+  if (btn) btn.classList.add('active');
+  renderAll();
+}
+
+// ===================== COUNTDOWN =====================
+function updateCountdown() {
+  var prod = getActiveProd();
+  if (prod) {
+    setText('dash-prod-name', prod.title);
+    var parts = prod.date.split('-');
+    var d = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+    var opts = { day:'numeric', month:'long', year:'numeric' };
+    setText('dash-show-date', 'Show Date: ' + d.toLocaleDateString('en-GB', opts));
+    var now = new Date(); now.setHours(0,0,0,0);
+    var diff = Math.round((d - now) / 86400000);
+    setText('countdown', diff > 0 ? diff + ' days to go' : diff === 0 ? 'Show Day!' : 'Show has passed');
+    setText('h-sub', prod.title);
+  } else {
+    setText('dash-prod-name', 'No active production');
+    setText('dash-show-date', 'Create one in Productions');
+    setText('countdown', '\u2014');
+    setText('h-sub', 'Ticketing Dashboard');
+  }
+}
+
+// ===================== RENDER ALL =====================
+function renderAll() {
+  updateCountdown();
+  renderDashboard();
+  renderPhysical();
+  renderOnline();
+  renderMoney();
+  renderProductions();
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard() {
+  var phys = totalPhysUsed();
+  // FIX: use totalOnlineSeats() for seat count (was totalOnline() which was wrong)
+  var onl = totalOnlineSeats();
+  var total = phys + onl;
+  setText('d-total', total);
+  setText('d-cap-sub', S.capacity ? 'of ' + S.capacity + ' capacity' : 'of \u2014 capacity');
+  var pct = S.capacity ? Math.min(100, total / S.capacity * 100) : 0;
+  var pf = el('d-prog'); if (pf) pf.style.width = pct + '%';
+  setText('d-phys', phys);
+  setText('d-phys-sub', 'of ' + totalPhysAlloc() + ' allocated');
+  // FIX: show seat count for online
+  setText('d-online', onl);
+  var exp = totalExpected();
+  var coll = totalCollected();
+  setText('d-collected', exp !== null ? fc(coll) : '\u2014');
+  setText('d-outstanding', exp !== null ? fc(Math.max(0, exp - coll)) + ' outstanding' : 'Set prices in Settings');
+
+  // Leaderboard
+  var tbody = el('leaderboard');
+  if (!tbody) return;
+  if (S.members.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="empty-icon">&#127917;</div>No team members yet.</div></td></tr>';
+    return;
+  }
+  var sorted = S.members.slice().sort(function(a, b) { return ticketsUsed(b) - ticketsUsed(a); });
+  var html = '';
+  sorted.forEach(function(m) {
+    var used = ticketsUsed(m);
+    var alloc = m.allocated || 0;
+    var exp = memberExpected(m);
+    var out = exp !== null ? Math.max(0, exp - (m.collected||0)) : null;
+    html += '<tr>';
+    html += '<td><strong>' + esc(m.name) + '</strong>' + (m.earlyBird ? ' <span class="badge b-muted" style="font-size:0.6rem">EB</span>' : '') + '</td>';
+    html += '<td>' + alloc + '</td>';
+    html += '<td><span class="badge b-gold">' + used + '</span></td>';
+    html += '<td>' + (alloc - used) + '</td>';
+    html += '<td>' + (exp !== null ? fc(exp) : '\u2014') + '</td>';
+    html += '<td>' + fc(m.collected || 0) + '</td>';
+    html += '<td>' + (out !== null ? (out > 0 ? '<span class="badge b-red">' + fc(out) + '</span>' : '<span class="badge b-green">Clear</span>') : '\u2014') + '</td>';
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// FIX: escape helper to prevent XSS from user-entered names
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== PHYSICAL =====================
+function renderPhysical() {
+  var tbody = el('physical-body');
+  if (!tbody) return;
+  if (S.members.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">&#127903;</div>No team members yet.</div></td></tr>';
+    return;
+  }
+  var html = '';
+  S.members.forEach(function(m) {
+    var used = ticketsUsed(m);
+    var alloc = m.allocated || 0;
+    var rem = alloc - used;
+    var status = used === 0 ? '<span class="badge b-muted">Not started</span>'
+      : rem < 0 ? '<span class="badge b-red">Over limit</span>'
+      : rem === 0 ? '<span class="badge b-green">All used</span>'
+      : '<span class="badge b-gold">In progress</span>';
+    html += '<tr>';
+    html += '<td><strong>' + esc(m.name) + '</strong></td>';
+    html += '<td>' + alloc + '</td>';
+    html += '<td><span class="badge b-gold">' + used + '</span></td>';
+    html += '<td>' + rem + '</td>';
+    html += '<td>' + status + '</td>';
+    // FIX: use String(m.id) consistently for data attributes
+    html += '<td><button class="btn btn-red" data-remove="' + m.id + '">Remove</button></td>';
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ===================== ONLINE =====================
+function renderOnline() {
+  var p = S.prices;
+  ['single','double','party'].forEach(function(t) {
+    var cnt = S.online[t] || 0;
+    setText('on-' + t + '-disp', cnt);
+    el('on-' + t + '-rev').textContent = p[t] ? fc(cnt * p[t]) : '\u2014';
+  });
+  // FIX: display seat count not package count
+  var seats = totalOnlineSeats();
+  setText('on-total', seats);
+  var rev = (p.single || p.double || p.party)
+    ? fc(S.online.single*(p.single||0) + S.online.double*(p.double||0) + S.online.party*(p.party||0))
+    : '\u2014';
+  setText('on-rev-total', 'Revenue: ' + rev);
+}
+
+function saveOnline(type) {
+  var inp = el('on-' + type + '-in');
+  if (!inp) return;
+  // FIX: guard against negative values
+  var v = Math.max(0, parseInt(inp.value) || 0);
+  S.online[type] = v;
+  inp.value = '';
+  save();
+  renderOnline();
+  renderDashboard();
+}
+
+// ===================== MONEY =====================
+function renderMoney() {
+  var exp = totalExpected();
+  var coll = totalCollected();
+  setText('m-expected', exp !== null ? fc(exp) : '\u2014');
+  setText('m-collected', fc(coll));
+  setText('m-outstanding', exp !== null ? fc(Math.max(0, exp-coll)) : '\u2014');
+
+  var wrap = el('money-members');
+  if (!wrap) return;
+  if (S.members.length === 0) {
+    wrap.innerHTML = '<div class="empty"><div class="empty-icon">&#128176;</div>Add team members in the Physical tab first.</div>';
+    return;
+  }
+  var p = S.prices;
+  var html = '';
+  S.members.forEach(function(m) {
+    var mExp = memberExpected(m);
+    var out = mExp !== null ? Math.max(0, mExp - (m.collected||0)) : null;
+    var used = ticketsUsed(m);
+    var alloc = m.allocated || 0;
+    var badge = out === null ? '<span class="badge b-muted">Set prices</span>'
+      : out === 0 ? '<span class="badge b-green">&#10003; Settled</span>'
+      : '<span class="badge b-red">' + fc(out) + ' owed</span>';
+
+    html += '<div class="member-money-wrap">';
+    html += '<div class="member-money-header">';
+    html += '<div><div class="member-money-name">' + esc(m.name) + '</div>';
+    html += '<div class="member-money-alloc">' + alloc + ' allocated &middot; ' + used + ' used &middot; ' + (alloc-used) + ' remaining</div></div>';
+    html += '<div style="display:flex;gap:0.5rem;align-items:center">';
+    html += badge;
+    // FIX: Early bird toggle — now actually wired to calculation
+    var ebLabel = m.earlyBird ? 'Early Bird: ON' : 'Early Bird: OFF';
+    var ebClass = m.earlyBird ? 'btn-green' : 'btn-outline';
+    var hasEB = S.ebPrices.single || S.ebPrices.double || S.ebPrices.party;
+    if (hasEB) {
+      html += '<button class="btn btn-sm ' + ebClass + '" data-toggleeb="' + m.id + '" style="font-size:0.72rem">' + ebLabel + '</button>';
+    }
+    html += '</div></div>';
+
+    // Ticket type input cards
+    html += '<div class="online-grid">';
+    var types = [
+      { key:'single', label:'Single', equiv:'1 seat each' },
+      { key:'double', label:'Double', equiv:'2 seats each' },
+      { key:'party',  label:'Party of 5', equiv:'5 seats each' }
+    ];
+    types.forEach(function(t) {
+      var cnt = m.sold[t.key] || 0;
+      var activeP = m.earlyBird && (S.ebPrices.single || S.ebPrices.double || S.ebPrices.party)
+        ? S.ebPrices : p;
+      var rev = activeP[t.key] ? fc(cnt * activeP[t.key]) : '\u2014';
+      html += '<div class="ticket-card">';
+      html += '<div class="tc-name">' + t.label + '</div>';
+      html += '<div class="tc-count" id="mc-' + m.id + '-' + t.key + '">' + cnt + '</div>';
+      html += '<div class="tc-rev">' + t.equiv + ' &middot; ' + rev + '</div>';
+      html += '<div class="tc-row">';
+      html += '<input type="number" id="mi-' + m.id + '-' + t.key + '" placeholder="Count" min="0" value="' + cnt + '">';
+      html += '<button class="btn btn-outline btn-sm" data-msave="' + m.id + '" data-mtype="' + t.key + '">Save</button>';
+      html += '</div></div>';
+    });
+    html += '</div>';
+
+    // Summary + payment
+    html += '<div class="member-money-footer">';
+    html += '<div class="summary-mini">';
+    html += '<div class="stat-label">Expected</div>';
+    html += '<div class="val" style="color:var(--gold)">' + (mExp !== null ? fc(mExp) : '\u2014') + '</div>';
+    html += '</div>';
+    html += '<div class="summary-mini">';
+    html += '<div class="stat-label">Collected</div>';
+    html += '<div class="val" style="color:var(--green)">' + fc(m.collected||0) + '</div>';
+    html += '</div>';
+    if (mExp !== null) {
+      html += '<div class="pay-box">';
+      html += '<h4>Log Payment</h4>';
+      html += '<div style="display:flex;gap:0.5rem">';
+      html += '<input type="number" id="pay-' + m.id + '" placeholder="Amount received" min="0" step="0.01" style="flex:1">';
+      html += '<button class="btn btn-green btn-sm" data-pay="' + m.id + '">Log</button>';
+      if ((m.collected||0) > 0) {
+        html += '<button class="btn btn-red" data-reset="' + m.id + '" title="Reset collected">&#8635;</button>';
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+    html += '<div class="sep"></div></div>';
+  });
+  wrap.innerHTML = html;
+}
+
+// FIX: helper to find member by id — compares by == (loose) to handle string/number mismatch after serialisation
+function findMember(id) {
+  // Use loose equality so string "123" matches number 123 and vice versa
+  return S.members.find(function(x) { return x.id == id; }); // jshint ignore:line
+}
+
+function saveMemberSales(id, type) {
+  var m = findMember(id);
+  if (!m) return;
+  var inp = el('mi-' + m.id + '-' + type);
+  if (!inp) return;
+  var v = Math.max(0, parseInt(inp.value) || 0);
+  var tentative = { single: m.sold.single, double: m.sold.double, party: m.sold.party };
+  tentative[type] = v;
+  var used = tentative.single * 1 + tentative.double * 2 + tentative.party * 5;
+  if (used > (m.allocated || 0)) {
+    alert('Cannot exceed allocated tickets (' + m.allocated + '). This would use ' + used + ' seats.');
+    return;
+  }
+  m.sold[type] = v;
+  save();
+  renderAll();
+}
+
+function logPayment(id) {
+  var m = findMember(id);
+  if (!m) return;
+  var inp = el('pay-' + m.id);
+  if (!inp) return;
+  var amt = parseFloat(inp.value) || 0;
+  if (amt <= 0) { alert('Enter a valid amount.'); return; }
+  m.collected = (m.collected || 0) + amt;
+  // FIX: round to 2dp to avoid floating point accumulation
+  m.collected = Math.round(m.collected * 100) / 100;
+  save();
+  renderAll();
+}
+
+function resetCollected(id) {
+  var m = findMember(id);
+  if (!m) return;
+  if (!confirm('Reset collected amount for ' + m.name + ' to zero?')) return;
+  m.collected = 0;
+  save();
+  renderAll();
+}
+
+// FIX: toggle early bird per member
+function toggleEarlyBird(id) {
+  var m = findMember(id);
+  if (!m) return;
+  m.earlyBird = !m.earlyBird;
+  save();
+  renderAll();
+}
+
+// ===================== PRODUCTIONS =====================
+function renderProductions() {
+  var tbody = el('prods-body');
+  if (!tbody) return;
+  if (S.productions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5"><div class="empty"><div class="empty-icon">&#127917;</div>No productions yet.</div></td></tr>';
+    return;
+  }
+  var html = '';
+  S.productions.forEach(function(p) {
+    var isActive = p.id === S.activeProdId;
+    var parts = p.date.split('-');
+    var d = new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+    var dateStr = d.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+    html += '<tr>';
+    html += '<td><strong>' + esc(p.title) + '</strong></td>';
+    html += '<td>' + dateStr + '</td>';
+    html += '<td>' + esc(p.venue || '\u2014') + '</td>';
+    html += '<td>' + (isActive ? '<span class="badge b-green">Active</span>' : '<span class="badge b-muted">Inactive</span>') + '</td>';
+    html += '<td style="display:flex;gap:0.5rem;flex-wrap:wrap">';
+    if (!isActive) html += '<button class="btn btn-outline btn-sm" data-setactive="' + p.id + '">Set Active</button>';
+    html += '<button class="btn btn-red" data-delprod="' + p.id + '">Delete</button>';
+    html += '</td></tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ===================== SETTINGS =====================
+function populateSettings() {
+  if (S.capacity) el('set-capacity').value = S.capacity;
+  el('set-currency').value = S.currency || 'GH\u20b5';
+  if (S.prices.single != null) el('sp-single').value = S.prices.single;
+  if (S.prices.double != null) el('sp-double').value = S.prices.double;
+  if (S.prices.party  != null) el('sp-party').value  = S.prices.party;
+  if (S.ebPrices.single != null) el('eb-single').value = S.ebPrices.single;
+  if (S.ebPrices.double != null) el('eb-double').value = S.ebPrices.double;
+  if (S.ebPrices.party  != null) el('eb-party').value  = S.ebPrices.party;
+}
+
+// ===================== EXPORT =====================
+function exportCSV() {
+  var prod = getActiveProd();
+  var prodName = prod ? prod.title : 'TEX-DEX';
+  var p = S.prices;
+  var cur = S.currency || '';
+  var NL = '\r\n';
+  var rows = [];
+
+  rows.push(['TEX / DEX Ticketing Report']);
+  rows.push(['Production', prodName]);
+  rows.push(['Export Date', new Date().toLocaleDateString('en-GB')]);
+  rows.push([]);
+  rows.push(['OVERALL SUMMARY']);
+  // FIX: label columns clearly (packages vs seats)
+  rows.push(['', 'Physical (seats)', 'Online (seats)', 'Total (seats)']);
+
+  var pSingle = S.members.reduce(function(t,m){ return t+m.sold.single; },0);
+  var pDouble = S.members.reduce(function(t,m){ return t+m.sold.double; },0);
+  var pParty  = S.members.reduce(function(t,m){ return t+m.sold.party; },0);
+
+  // FIX: report seat counts consistently
+  var physSingleSeats = pSingle * 1;
+  var physDoubleSeats = pDouble * 2;
+  var physPartySeats  = pParty  * 5;
+  var onlSingleSeats  = S.online.single * 1;
+  var onlDoubleSeats  = S.online.double * 2;
+  var onlPartySeats   = S.online.party  * 5;
+
+  rows.push(['Singles (seats)',     physSingleSeats, onlSingleSeats, physSingleSeats+onlSingleSeats]);
+  rows.push(['Doubles (seats)',     physDoubleSeats, onlDoubleSeats, physDoubleSeats+onlDoubleSeats]);
+  rows.push(['Party of 5 (seats)', physPartySeats,  onlPartySeats,  physPartySeats+onlPartySeats]);
+  rows.push(['Total Seats', totalPhysUsed(), totalOnlineSeats(), totalPhysUsed()+totalOnlineSeats()]);
+  rows.push(['Total Allocated (Physical)', totalPhysAlloc(), '', '']);
+  rows.push(['Unsold (Physical)', totalPhysAlloc()-totalPhysUsed(), '', '']);
+  rows.push([]);
+  rows.push(['MONEY SUMMARY']);
+  var tExp = totalExpected();
+  var tColl = totalCollected();
+  rows.push(['Total Expected', tExp !== null ? tExp.toFixed(2) : 'N/A']);
+  rows.push(['Total Collected', tColl.toFixed(2)]);
+  rows.push(['Total Outstanding', tExp !== null ? Math.max(0,tExp-tColl).toFixed(2) : 'N/A']);
+  rows.push([]);
+  rows.push([]);
+  rows.push(['TEAM MEMBER BREAKDOWN']);
+  rows.push(['Name','Allocated (seats)','Singles Packages','Doubles Packages','Party of 5 Packages','Seats Used','Seats Remaining','Price Type','Expected ('+cur+')','Collected ('+cur+')','Outstanding ('+cur+')','Status']);
+
+  S.members.forEach(function(m) {
+    var used = ticketsUsed(m);
+    var alloc = m.allocated || 0;
+    var exp = memberExpected(m);
+    var out = exp !== null ? Math.max(0, exp-(m.collected||0)) : null;
+    rows.push([
+      m.name, alloc, m.sold.single, m.sold.double, m.sold.party,
+      used, alloc-used,
+      m.earlyBird ? 'Early Bird' : 'Standard',
+      exp !== null ? exp.toFixed(2) : 'N/A',
+      (m.collected||0).toFixed(2),
+      out !== null ? out.toFixed(2) : 'N/A',
+      out === null ? 'No price' : out === 0 ? 'Settled' : 'Outstanding'
+    ]);
+  });
+
+  rows.push([]);
+  rows.push([]);
+  rows.push(['ONLINE (iPAY) BREAKDOWN']);
+  rows.push(['Type','Packages Sold','Seats','Price per pkg ('+cur+')','Revenue ('+cur+')']);
+  rows.push(['Single',    S.online.single, S.online.single*1, p.single||'N/A', p.single ? (S.online.single*p.single).toFixed(2) : 'N/A']);
+  rows.push(['Double',    S.online.double, S.online.double*2, p.double||'N/A', p.double ? (S.online.double*p.double).toFixed(2) : 'N/A']);
+  rows.push(['Party of 5',S.online.party,  S.online.party*5,  p.party||'N/A',  p.party  ? (S.online.party*p.party).toFixed(2)   : 'N/A']);
+
+  var csv = rows.map(function(row) {
+    return row.map(function(cell) {
+      var s = String(cell === null || cell === undefined ? '' : cell);
+      return (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0)
+        ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(',');
+  }).join(NL);
+
+  var dateStr = new Date().toISOString().slice(0,10);
+  var filename = prodName.replace(/[^a-z0-9]/gi,'_') + '_Tickets_' + dateStr + '.csv';
+  var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+
+// ===================== EVENT DELEGATION =====================
+document.addEventListener('DOMContentLoaded', function() {
+
+  load();
+
+  if (S.productions.length === 0) {
+    S.productions = [{ id: 1, title: 'Lights on Labadi Lane', date: '2026-07-26', venue: '' }];
+    S.activeProdId = 1;
+    save();
+  }
+
+  // Login
+  el('login-btn').addEventListener('click', login);
+  el('pw-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
+
+  // Nav
+  document.querySelectorAll('.nav-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { showSection(btn.getAttribute('data-section')); });
+  });
+
+  // Export
+  el('export-btn').addEventListener('click', exportCSV);
+
+  // Toggle add member form
+  el('toggle-add-btn').addEventListener('click', function() {
+    var f = el('add-member-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  });
+
+  // Add member
+  el('add-member-btn').addEventListener('click', function() {
+    var name = el('new-name').value.trim();
+    var alloc = Math.max(0, parseInt(el('new-alloc').value) || 0);
+    if (!name) { el('member-err').textContent = 'Please enter a name.'; return; }
+    // FIX: guard against duplicate names
+    var dupe = S.members.find(function(m) { return m.name.toLowerCase() === name.toLowerCase(); });
+    if (dupe) { el('member-err').textContent = 'A member with this name already exists.'; return; }
+    S.members.push({
+      id: Date.now(),
+      name: name,
+      allocated: alloc,
+      sold: { single:0, double:0, party:0 },
+      collected: 0,
+      earlyBird: false
+    });
+    save();
+    el('new-name').value = '';
+    el('new-alloc').value = '0';
+    el('member-err').textContent = '';
+    renderAll();
+  });
+
+  // Online save buttons (static, wired at load time)
+  document.querySelectorAll('[data-online]').forEach(function(btn) {
+    btn.addEventListener('click', function() { saveOnline(btn.getAttribute('data-online')); });
+  });
+
+  // Add production
+  el('add-prod-btn').addEventListener('click', function() {
+    var title = el('prod-title').value.trim();
+    var date = el('prod-date').value;
+    var venue = el('prod-venue').value.trim();
+    if (!title) { el('prod-err').textContent = 'Enter a title.'; return; }
+    if (!date)  { el('prod-err').textContent = 'Select a date.'; return; }
+    var prod = { id: Date.now(), title: title, date: date, venue: venue };
+    S.productions.push(prod);
+    if (!S.activeProdId) S.activeProdId = prod.id;
+    save();
+    el('prod-title').value = '';
+    el('prod-date').value = '';
+    el('prod-venue').value = '';
+    el('prod-err').textContent = '';
+    renderAll();
+  });
+
+  // Settings saves
+  el('save-capacity-btn').addEventListener('click', function() {
+    var v = parseInt(el('set-capacity').value);
+    if (v > 0) { S.capacity = v; save(); renderDashboard(); alert('Capacity saved!'); }
+    else { alert('Enter a valid capacity greater than 0.'); }
+  });
+  el('save-currency-btn').addEventListener('click', function() {
+    var cur = el('set-currency').value.trim();
+    S.currency = cur || 'GH\u20b5';
+    save(); renderAll(); alert('Currency saved!');
+  });
+  el('save-prices-btn').addEventListener('click', function() {
+    // FIX: use null for empty/zero to signal "not set"
+    var s = parseFloat(el('sp-single').value);
+    var d = parseFloat(el('sp-double').value);
+    var p = parseFloat(el('sp-party').value);
+    S.prices.single = isNaN(s) || s <= 0 ? null : s;
+    S.prices.double = isNaN(d) || d <= 0 ? null : d;
+    S.prices.party  = isNaN(p) || p <= 0 ? null : p;
+    save(); renderAll(); alert('Prices saved!');
+  });
+  el('save-eb-btn').addEventListener('click', function() {
+    var s = parseFloat(el('eb-single').value);
+    var d = parseFloat(el('eb-double').value);
+    var p = parseFloat(el('eb-party').value);
+    S.ebPrices.single = isNaN(s) || s <= 0 ? null : s;
+    S.ebPrices.double = isNaN(d) || d <= 0 ? null : d;
+    S.ebPrices.party  = isNaN(p) || p <= 0 ? null : p;
+    save(); renderAll(); alert('Early Bird prices saved!');
+  });
+  el('save-pw-btn').addEventListener('click', function() {
+    var np = el('new-pw').value;
+    var cp = el('conf-pw').value;
+    var msg = el('pw-change-err');
+    if (!np) { msg.textContent = 'Enter a new password.'; return; }
+    if (np.length < 6) { msg.textContent = 'Password must be at least 6 characters.'; return; }
+    if (np !== cp) { msg.textContent = 'Passwords do not match.'; return; }
+    S.password = np;
+    save();
+    msg.style.color = 'var(--green)';
+    msg.textContent = 'Password updated!';
+    el('new-pw').value = '';
+    el('conf-pw').value = '';
+    setTimeout(function() { msg.textContent = ''; msg.style.color = ''; }, 2500);
+  });
+
+  // FIX: use else-if chain in event delegation to prevent multiple handlers firing
+  document.addEventListener('click', function(e) {
+    var t = e.target;
+
+    if (t.getAttribute('data-remove')) {
+      var id = t.getAttribute('data-remove');
+      var m = findMember(id);
+      if (!m) return;
+      if (confirm('Remove ' + m.name + ' from the team? This cannot be undone.')) {
+        // FIX: use loose equality for filter too
+        S.members = S.members.filter(function(x) { return x.id != id; }); // jshint ignore:line
+        save(); renderAll();
+      }
+    } else if (t.getAttribute('data-setactive')) {
+      var sid = t.getAttribute('data-setactive');
+      // FIX: find the production by loose equality to handle string/number mismatch
+      var found = S.productions.find(function(p) { return p.id == sid; }); // jshint ignore:line
+      if (found) { S.activeProdId = found.id; save(); renderAll(); }
+    } else if (t.getAttribute('data-delprod')) {
+      var did = t.getAttribute('data-delprod');
+      if (confirm('Delete this production?')) {
+        S.productions = S.productions.filter(function(p) { return p.id != did; }); // jshint ignore:line
+        // FIX: check loose equality for activeProdId too
+        if (S.activeProdId == did) { // jshint ignore:line
+          S.activeProdId = S.productions.length > 0 ? S.productions[0].id : null;
+        }
+        save(); renderAll();
+      }
+    } else if (t.getAttribute('data-msave')) {
+      saveMemberSales(t.getAttribute('data-msave'), t.getAttribute('data-mtype'));
+    } else if (t.getAttribute('data-pay')) {
+      logPayment(t.getAttribute('data-pay'));
+    } else if (t.getAttribute('data-reset')) {
+      resetCollected(t.getAttribute('data-reset'));
+    } else if (t.getAttribute('data-toggleeb')) {
+      toggleEarlyBird(t.getAttribute('data-toggleeb'));
+    }
+  });
+
+});
+</script>
+</body>
+</html>
